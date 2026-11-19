@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prosus 减持腾讯 & 回购节奏跟踪 Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --ink:#1b2230; --muted:#6b7585; --line:#e3e8f0;
+  --red:#c0392b; --blue:#2e5fb4; --green:#1e9e6a; --amber:#d98c00;
+  --shadow:0 2px 10px rgba(20,40,80,.06); --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:24px 20px 60px}
+.wrap{max-width:1360px;margin:0 auto}
+header{background:linear-gradient(120deg,#1e3a6d,#2e5fb4);color:#fff;border-radius:var(--radius);padding:26px 30px;box-shadow:var(--shadow);margin-bottom:22px}
+header h1{font-size:25px;font-weight:700;letter-spacing:.2px}
+header .sub{margin-top:8px;font-size:13px;opacity:.9}
+header .badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:2px 11px;font-size:11px;margin-right:8px;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:22px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);border-top:3px solid var(--blue)}
+.kpi.red{border-top-color:var(--red)} .kpi.green{border-top-color:var(--green)} .kpi.amber{border-top-color:var(--amber)}
+.kpi .lbl{font-size:11px;color:var(--muted);white-space:pre-line;line-height:1.4;min-height:32px}
+.kpi .val{font-size:24px;font-weight:700;margin-top:6px;color:var(--ink);letter-spacing:-.5px}
+.kpi .val small{font-size:12px;font-weight:500;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow)}
+.panel.full{grid-column:1/-1}
+.panel h2{font-size:15px;font-weight:700;margin-bottom:4px;color:var(--ink)}
+.panel .hint{font-size:11px;color:var(--muted);margin-bottom:14px}
+.chartbox{position:relative;height:330px}
+.chartbox.tall{height:360px}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 9px;text-align:right;border-bottom:1px solid var(--line)}
+th{background:#f0f3f9;color:#4a5568;font-weight:600;position:sticky;top:0;font-size:11px;white-space:nowrap}
+td.q,th.q{text-align:left;font-weight:600}
+tbody tr:hover{background:#f7f9fd}
+.pos{color:var(--green);font-weight:600} .neg{color:var(--red);font-weight:600}
+.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.takeaways{background:var(--card);border-radius:var(--radius);padding:20px 24px;box-shadow:var(--shadow);margin-bottom:18px}
+.takeaways h2{font-size:15px;margin-bottom:12px}
+.takeaways ol{padding-left:20px}
+.takeaways li{font-size:13px;margin-bottom:8px;color:#384152}
+.takeaways li b{color:var(--ink)}
+.foot{font-size:11px;color:var(--muted);text-align:center;margin-top:24px;line-height:1.8}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:5px;background:#eef2f9;color:#4a5568;margin-left:6px}
+.legend-note{font-size:11px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Prosus 减持腾讯 &amp; 回购节奏跟踪</h1>
+  <div class="sub">Prosus Tencent disposal · Prosus share buyback · Tencent (00700.HK) buyback — 三方节奏对比</div>
+  <div>
+    <span class="badge">数据截至 2026-11-19</span>
+    <span class="badge">Prosus 季度 NAV</span>
+    <span class="badge">Prosus 回购披露</span>
+    <span class="badge">HKEXnews 翌日披露</span>
+    <span class="badge">金额统一 US$（HKD/USD 7.85）</span>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><div class="lbl">Prosus 腾讯持股\n2026Q3</div><div class="val">2,045<small> m 股</small></div></div>
+  <div class="kpi red"><div class="lbl">累计减持\n2021Q3 至今</div><div class="val">723.9<small> m 股</small></div></div>
+  <div class="kpi red"><div class="lbl">最近季度减持\n2026Q3</div><div class="val">9.8<small> m 股</small></div></div>
+  <div class="kpi"><div class="lbl">Prosus 累计回购</div><div class="val">35.9<small> US$ bn</small></div></div>
+  <div class="kpi green"><div class="lbl">腾讯 2026 前三季回购</div><div class="val">31.4<small> HK$ bn</small></div></div>
+  <div class="kpi amber"><div class="lbl">2026Q3 股数覆盖\n腾讯回购÷Prosus减持</div><div class="val">1.62<small> x</small></div></div>
+</div>
+
+<div class="grid">
+  <div class="panel full">
+    <h2>① Prosus 腾讯持股轨迹 <span class="tag">季度 NAV</span></h2>
+    <div class="hint">持股由 2021Q3 的 2,769.3m 股持续降至 2026Q3 的 2,045.4m 股；2026-11-13 官网实时数进一步降至 2,040.9m 股。</div>
+    <div class="chartbox tall"><canvas id="cHold"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <h2>② 季度金额节奏对比 <span class="tag">US$m</span></h2>
+    <div class="hint">Prosus 减持所得 vs Prosus 自身回购 vs 腾讯回购，金额统一为 US$。</div>
+    <div class="chartbox"><canvas id="cPaceUSD"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <h2>③ 股数节奏：减持 vs 腾讯回购 <span class="tag">百万股/季</span></h2>
+    <div class="hint">腾讯回购股数多数季度高于 Prosus 减持股数，形成对冲。</div>
+    <div class="chartbox"><canvas id="cPaceSh"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <h2>④ 覆盖倍数 <span class="tag">腾讯回购股数 ÷ Prosus 减持股数</span></h2>
+    <div class="hint">&gt;1.0x（绿线以上）= 腾讯回购完全抵消大股东减持。</div>
+    <div class="chartbox"><canvas id="cCover"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <h2>⑤ Prosus 月度回购金额 <span class="tag">US$m</span></h2>
+    <div class="hint">2025 上半年为回购高峰，2026 年明显缩量。</div>
+    <div class="chartbox"><canvas id="cMonthly"></canvas></div>
+  </div>
+</div>
+
+<div class="takeaways">
+  <h2>核心结论</h2>
+  <ol>
+    <li><b>持股持续下降但节奏大幅放缓：</b>Prosus 持股由 2021Q3 的 2,769.3m 股降至 2026Q3 的 2,045.4m 股，累计减持 723.9m 股（约 26%）；单季减持从 2022 高峰的 90–97m 股降至 2026Q3 的 <b>9.8m 股</b>。</li>
+    <li><b>减持几乎全额用于自身回购：</b>Prosus 减持所得与自身回购金额高度同步（2024Q1 减持 $1,637m / 回购 $1,608m；2025Q1 减持 $3,021m / 回购 $3,124m），累计回购 35.9bn 美元。</li>
+    <li><b>腾讯回购 2024 见顶后缩量：</b>2024 全年 HK$112.0bn（峰值）→ 2025 全年 HK$80.0bn → 2026 前三季仅 HK$31.4bn，管理层将资金转向 AI。</li>
+    <li><b>回购对冲减持：</b>2024 年腾讯回购股数为 Prosus 减持的 1.2–3.0 倍；2025H1 减持加速期覆盖倍数一度降至 0.83x / 0.77x（唯一未完全抵消的窗口）；2025H2 回升至 1.7–2.9x，2026Q1–Q3 为 1.04x / 3.07x / 1.62x。</li>
+    <li><b>占比下降是"双重作用"：</b>减持压低分子，腾讯回购注销同时缩小分母（反向托住占比）——仅看股数降幅会高估占比下降速度。跌破 20% 无自动治理后果，Prosus 仍通过 2 名非执行董事参与治理。</li>
+  </ol>
+</div>
+
+<div class="panel full">
+  <h2>⑥ 季度对比明细</h2>
+  <div class="hint">覆盖倍数 &lt;1.0x 标红（回购未完全抵消减持），≥1.0x 标绿。Prosus 减持金额为按季末均价估算。</div>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th class="q">季度</th><th>Prosus减持<br>(m股)</th><th>减持所得<br>(US$m)</th><th>Prosus回购<br>(m股)</th><th>Prosus回购<br>(US$m)</th><th>腾讯回购<br>(m股)</th><th>腾讯回购<br>(US$m)</th><th>股数覆盖</th>
+    </tr></thead>
+    <tbody><tr>
+<td class="q">2026Q3</td>
+<td>9.8</td>
+<td>537</td>
+<td>26.4</td>
+<td>1,158</td>
+<td>15.9</td>
+<td>892</td>
+<td class="pos">1.62x</td>
+</tr><tr>
+<td class="q">2026Q2</td>
+<td>12.2</td>
+<td>708</td>
+<td>28.6</td>
+<td>1,339</td>
+<td>37.4</td>
+<td>2,140</td>
+<td class="pos">3.07x</td>
+</tr><tr>
+<td class="q">2026Q1</td>
+<td>12.1</td>
+<td>836</td>
+<td>27.9</td>
+<td>1,496</td>
+<td>12.7</td>
+<td>968</td>
+<td class="pos">1.04x</td>
+</tr><tr>
+<td class="q">2025Q4</td>
+<td>12.6</td>
+<td>1,016</td>
+<td>19.3</td>
+<td>1,260</td>
+<td>36.2</td>
+<td>2,850</td>
+<td class="pos">2.86x</td>
+</tr><tr>
+<td class="q">2025Q3</td>
+<td>20.3</td>
+<td>1,510</td>
+<td>23.7</td>
+<td>1,437</td>
+<td>35.4</td>
+<td>2,691</td>
+<td class="pos">1.74x</td>
+</tr><tr>
+<td class="q">2025Q2</td>
+<td>50.5</td>
+<td>3,216</td>
+<td>63.8</td>
+<td>3,088</td>
+<td>38.9</td>
+<td>2,474</td>
+<td class="neg">0.77x</td>
+</tr><tr>
+<td class="q">2025Q1</td>
+<td>51.9</td>
+<td>3,021</td>
+<td>72.7</td>
+<td>3,124</td>
+<td>43.0</td>
+<td>2,181</td>
+<td class="neg">0.83x</td>
+</tr><tr>
+<td class="q">2024Q4</td>
+<td>38.3</td>
+<td>2,104</td>
+<td>48.6</td>
+<td>2,047</td>
+<td>57.6</td>
+<td>3,024</td>
+<td class="pos">1.50x</td>
+</tr><tr>
+<td class="q">2024Q3</td>
+<td>31.8</td>
+<td>1,656</td>
+<td>42.7</td>
+<td>1,559</td>
+<td>94.9</td>
+<td>4,575</td>
+<td class="pos">2.98x</td>
+</tr><tr>
+<td class="q">2024Q2</td>
+<td>38.8</td>
+<td>1,670</td>
+<td>50.0</td>
+<td>1,761</td>
+<td>103.7</td>
+<td>4,779</td>
+<td class="pos">2.67x</td>
+</tr><tr>
+<td class="q">2024Q1</td>
+<td>43.0</td>
+<td>1,637</td>
+<td>53.6</td>
+<td>1,608</td>
+<td>51.0</td>
+<td>1,890</td>
+<td class="pos">1.19x</td>
+</tr><tr>
+<td class="q">2023Q4</td>
+<td>42.4</td>
+<td>1,621</td>
+<td>54.1</td>
+<td>1,664</td>
+<td>—</td>
+<td>—</td>
+<td class="">—</td>
+</tr></tbody>
+  </table>
+  </div>
+</div>
+
+<div class="foot">
+  数据来源：Prosus 官网季度 NAV Excel（ProsusNAV-300926.xlsx）· Prosus 官网 share-buyback.xlsx · 腾讯 2024/2025 年报 · 腾讯季度业绩公告 · HKEXnews 翌日披露报表。<br>
+  腾讯回购 2024/2025 为经审计年报精确数、2026 为业绩公告约数；Prosus 减持金额按季末腾讯均价 × HKD/USD 7.85 估算。<br>
+  数据协作：Prosus 官网原始数据（用户提供）· 序列提取与交叉验证：nav-analyst · HKEXnews 披露核对与占比分母校正：hkex-researcher。<br>
+  本页为研究信息汇总，不构成投资建议。生成时间：2026-11-19。
+</div>
+</div>
+
+<script>
+const D = {"nav_labels": ["21Q3", "21Q4", "22Q1", "22Q2", "22Q3", "22Q4", "23Q1", "23Q2", "23Q3", "23Q4", "24Q1", "24Q2", "24Q3", "24Q4", "25Q1", "25Q2", "25Q3", "25Q4", "26Q1", "26Q2", "26Q3"], "nav_hold": [2769.3336, 2769.3336, 2769.3336, 2765.4177, 2674.6555, 2577.1684, 2501.6688, 2449.7614, 2409.2568, 2366.821, 2323.7973, 2285.0313, 2253.2112, 2214.8638, 2162.9702, 2112.4815, 2092.147, 2079.512, 2067.3973, 2055.2318, 2045.4403], "cmp_labels": ["23Q4", "24Q1", "24Q2", "24Q3", "24Q4", "25Q1", "25Q2", "25Q3", "25Q4", "26Q1", "26Q2", "26Q3"], "cmp_prx_sold": [42.44, 43.02, 38.77, 31.82, 38.35, 51.89, 50.49, 20.33, 12.63, 12.11, 12.17, 9.79], "cmp_prx_sold_usd": [1621.2, 1637.1, 1669.7, 1655.9, 2104.5, 3021.1, 3215.8, 1510.2, 1015.6, 835.7, 708.1, 536.8], "cmp_prx_buy_usd": [1664.3, 1608.0, 1761.2, 1559.3, 2046.8, 3123.5, 3087.6, 1437.2, 1260.5, 1495.9, 1339.0, 1157.6], "cmp_tct_buy_usd": [null, 1889.8, 4779.0, 4574.9, 3024.2, 2181.0, 2473.8, 2690.7, 2850.2, 968.2, 2140.1, 891.7], "cmp_tct_buy_sh": [null, 51.04, 103.69, 94.9, 57.61, 42.98, 38.88, 35.36, 36.19, 12.65, 37.38, 15.87], "cmp_cover": [null, 1.19, 2.67, 2.98, 1.5, 0.83, 0.77, 1.74, 2.86, 1.04, 3.07, 1.62], "monthly": [{"m": "2024-01", "usd": 649.8, "sh": 21.997}, {"m": "2024-02", "usd": 505.8, "sh": 16.441}, {"m": "2024-03", "usd": 452.5, "sh": 15.204}, {"m": "2024-04", "usd": 573.8, "sh": 17.862}, {"m": "2024-05", "usd": 665.4, "sh": 17.893}, {"m": "2024-06", "usd": 522.0, "sh": 14.252}, {"m": "2024-07", "usd": 584.4, "sh": 16.461}, {"m": "2024-08", "usd": 482.2, "sh": 13.516}, {"m": "2024-09", "usd": 492.7, "sh": 12.707}, {"m": "2024-10", "usd": 847.3, "sh": 19.56}, {"m": "2024-11", "usd": 602.5, "sh": 14.759}, {"m": "2024-12", "usd": 596.9, "sh": 14.286}, {"m": "2025-01", "usd": 771.2, "sh": 21.04}, {"m": "2025-02", "usd": 1012.1, "sh": 23.231}, {"m": "2025-03", "usd": 1340.3, "sh": 28.409}, {"m": "2025-04", "usd": 1214.3, "sh": 27.973}, {"m": "2025-05", "usd": 940.4, "sh": 18.499}, {"m": "2025-06", "usd": 932.9, "sh": 17.291}, {"m": "2025-07", "usd": 547.4, "sh": 9.534}, {"m": "2025-08", "usd": 452.2, "sh": 7.503}, {"m": "2025-09", "usd": 437.6, "sh": 6.699}, {"m": "2025-10", "usd": 370.7, "sh": 5.309}, {"m": "2025-11", "usd": 328.7, "sh": 4.903}, {"m": "2025-12", "usd": 561.1, "sh": 9.122}, {"m": "2026-01", "usd": 433.0, "sh": 7.034}, {"m": "2026-02", "usd": 500.7, "sh": 9.464}, {"m": "2026-03", "usd": 562.1, "sh": 11.447}, {"m": "2026-04", "usd": 430.4, "sh": 8.785}, {"m": "2026-05", "usd": 419.7, "sh": 9.001}, {"m": "2026-06", "usd": 488.9, "sh": 10.797}, {"m": "2026-07", "usd": 437.0, "sh": 9.843}, {"m": "2026-08", "usd": 357.9, "sh": 7.905}, {"m": "2026-09", "usd": 362.7, "sh": 8.697}, {"m": "2026-10", "usd": 409.2, "sh": 10.42}, {"m": "2026-11", "usd": 209.6, "sh": 5.117}]};
+const RED='#c0392b', BLUE='#2e5fb4', GREEN='#1e9e6a', AMBER='#d98c00', GRID='#e8ecf3', MUTED='#6b7585';
+Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif';
+Chart.defaults.color = MUTED;
+const baseOpts = (yTitle) => ({
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{labels:{boxWidth:12,font:{size:11},padding:12}}},
+  scales:{
+    x:{grid:{display:false},ticks:{font:{size:10},maxRotation:60,minRotation:45}},
+    y:{grid:{color:GRID},ticks:{font:{size:10},callback:v=>v.toLocaleString()},title:{display:!!yTitle,text:yTitle,font:{size:10}}}
+  },
+  interaction:{mode:'index',intersect:false}
+});
+
+// ① Holdings
+new Chart(document.getElementById('cHold'),{
+  type:'line',
+  data:{labels:D.nav_labels,datasets:[{label:'腾讯持股 (m股)',data:D.nav_hold,borderColor:BLUE,backgroundColor:'rgba(46,95,180,.08)',fill:true,tension:.25,pointRadius:3,pointHoverRadius:5,borderWidth:2.5}]},
+  options:{...baseOpts('百万股'),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y.toLocaleString()+' m 股'}}}}
+});
+
+// ② USD pace
+new Chart(document.getElementById('cPaceUSD'),{
+  type:'bar',
+  data:{labels:D.cmp_labels,datasets:[
+    {label:'Prosus 减持所得',data:D.cmp_prx_sold_usd,backgroundColor:RED},
+    {label:'Prosus 自身回购',data:D.cmp_prx_buy_usd,backgroundColor:BLUE},
+    {label:'腾讯回购',data:D.cmp_tct_buy_usd,backgroundColor:GREEN}
+  ]},
+  options:{...baseOpts('US$m')}
+});
+
+// ③ Share pace
+new Chart(document.getElementById('cPaceSh'),{
+  type:'line',
+  data:{labels:D.cmp_labels,datasets:[
+    {label:'Prosus 减持 (m股)',data:D.cmp_prx_sold,borderColor:RED,backgroundColor:RED,tension:.25,pointRadius:2,borderWidth:2},
+    {label:'腾讯回购 (m股)',data:D.cmp_tct_buy_sh,borderColor:GREEN,backgroundColor:GREEN,tension:.25,pointRadius:2,borderWidth:2}
+  ]},
+  options:baseOpts('百万股')
+});
+
+// ④ Coverage
+new Chart(document.getElementById('cCover'),{
+  type:'bar',
+  data:{labels:D.cmp_labels,datasets:[{
+    label:'覆盖倍数 (x)',data:D.cmp_cover,
+    backgroundColor:D.cmp_cover.map(v=>v==null?'#ccc':(v>=1?'rgba(30,158,106,.75)':'rgba(192,57,43,.75)'))
+  }]},
+  options:{...baseOpts('倍'),plugins:{legend:{display:false}}}
+});
+
+// ⑤ Monthly Prosus buyback
+new Chart(document.getElementById('cMonthly'),{
+  type:'line',
+  data:{labels:D.monthly.map(x=>x.m),datasets:[{label:'Prosus 回购 (US$m)',data:D.monthly.map(x=>x.usd),borderColor:BLUE,backgroundColor:'rgba(46,95,180,.12)',fill:true,tension:.2,pointRadius:0,borderWidth:2}]},
+  options:{...baseOpts('US$m'),scales:{
+    x:{grid:{display:false},ticks:{font:{size:9},maxRotation:75,minRotation:60}},
+    y:{grid:{color:GRID},ticks:{font:{size:10},callback:v=>v.toLocaleString()}}
+  }}
+});
+</script>
+</body>
+</html>
